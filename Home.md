@@ -67,7 +67,7 @@ done
 
 echo "All FASTQ downloads completed!"
 
-# Extract the data 
-
+# Run it 
+sbatch download_fastq.slurm
 ```
 # Step 1: MultiQC
