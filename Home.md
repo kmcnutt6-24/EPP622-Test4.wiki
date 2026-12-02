@@ -1,2 +1,73 @@
 # Welcome to the EPP622-Test4 wiki!
-# Set Up 
+# Set Up
+Path: /lustre/isaac24/proj/UTK0505/kmcnutt6 
+```
+# Create new directory for my test 4 
+mkdir mytest4
+cd mytest 4 
+
+# Create directories for raw data and analysis 
+mkdir raw 
+mkdir analyses
+
+# Inport raw fastqc data 
+nano download_fastq.slurm
+
+#!/bin/bash
+#SBATCH --job-name=FASTQ_download
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+#SBATCH -A ISAAC-UTK0505
+#SBATCH --partition=campus
+#SBATCH --qos=campus
+#SBATCH --time=24:00:00
+#SBATCH --mem=4G
+#SBATCH --mail-type=BEGIN,END,FAIL
+#SBATCH --mail-user=kmcnutt6@utk.edu
+
+cd /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4
+
+mkdir -p fastq
+
+runs=(
+SRR9957288
+SRR9957289
+SRR9957290
+SRR9957291
+SRR9957292
+SRR9957293
+SRR11185728
+SRR11185729
+SRR11185730
+SRR11185731
+SRR11185732
+SRR11185733
+)
+
+for run in "${runs[@]}"; do
+
+    echo "Starting $run"
+
+    curl -fsSL "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=${run}&result=read_run&fields=fastq_ftp&format=tsv" |
+    tail -n +2 |
+    while IFS= read -r line; do
+
+        IFS=';' read -ra urls <<< "$line"
+
+        for url in "${urls[@]}"; do
+            wget -c -P fastq "https://${url#ftp://}"
+        done
+
+    done
+
+    echo "Finished $run"
+
+done
+
+echo "All FASTQ downloads completed!"
+
+# Extract the data 
+
+```
+# Step 1 Quality Control (
