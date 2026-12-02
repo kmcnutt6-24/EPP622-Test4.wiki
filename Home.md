@@ -70,4 +70,4 @@ echo "All FASTQ downloads completed!"
 # Extract the data 
 
 ```
-# Step 1 Quality Control (
+# Step 1: MultiQC
