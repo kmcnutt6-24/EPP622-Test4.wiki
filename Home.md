@@ -70,6 +70,6 @@ echo "All FASTQ downloads completed!"
 # Run it 
 sbatch download_fastq.slurm
 ```
-Downloaded fastq files into: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/raw/fastq
+Downloaded direct fastq files into: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/raw/fastq
 
 # Step 1: MultiQC
