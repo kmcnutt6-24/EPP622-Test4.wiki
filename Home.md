@@ -72,4 +72,33 @@ sbatch download_fastq.slurm
 ```
 Downloaded direct fastq files into: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/raw/fastq
 
-# Step 1: MultiQC
+# Step 1: FastQC & MultiQC
+Path /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses
+```
+# Copy data into analyses directory 
+cp -r raw/fastq analyses/
+
+# Make slurm script for fastqc 
+nano fastqc.slurm 
+
+#!/bin/bash
+#SBATCH --job-name=FastQC
+#SBATCH --account=ISAAC-UTK0505
+#SBATCH --partition=campus
+#SBATCH --qos=campus
+#SBATCH --time=04:00:00
+#SBATCH --mem=16G
+#SBATCH --cpus-per-task=8
+#SBATCH --output=fastqc_%j.out
+# Move to analyses directory
+cd /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses
+# Load FastQC
+module load FastQC
+# Create output directory
+mkdir -p fastqc
+# Run FastQC on all 24 files
+fastqc fastq/*.fastq.gz -o fastqc -t 8
+
+# Run fastqc 
+sbatch fastqc.slurm
+```
