@@ -72,7 +72,7 @@ sbatch download_fastq.slurm
 ```
 Downloaded direct fastq files into: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/raw/fastq
 
-# Step 1: FastQC & MultiQC
+# Step 1: FastQC 
 Path /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses
 ```
 # Copy data into analyses directory 
@@ -102,3 +102,10 @@ fastqc fastq/*.fastq.gz -o fastqc -t 8
 # Run fastqc 
 sbatch fastqc.slurm
 ```
+# Step 2: Mapping samtools and multiqc 
+Path: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses
+```
+mkdir mapping.stats 
+cd mapping.stats 
+
+
