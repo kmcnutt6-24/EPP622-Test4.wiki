@@ -102,10 +102,15 @@ fastqc fastq/*.fastq.gz -o fastqc -t 8
 # Run fastqc 
 sbatch fastqc.slurm
 ```
-# Step 2: Mapping samtools and multiqc 
+# Step 2: Aligning w/ STAR
 Path: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses
 ```
 mkdir mapping.stats 
 cd mapping.stats 
 
+# Download mouse reference genome 
+wget -c https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M25/GRCm38.primary_assembly.genome.fa.gz
+wget -c http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M25/gencode.vM25.primary_assembly.annotation.gtf.gz
+```
+# Step 3: Mapping with samtools and multiqc report
 
