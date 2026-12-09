@@ -237,7 +237,7 @@ sbatch samtools_stats.slurm
 # Run multiqc 
 multiqc . -o multiqc_STAR
 ```
-# Step 4: DESeq2 analysis 
+# Step 4: DESeq2 analysis in RStudio 
 Path: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/mapping.stats
 ```
 # Run featurecounts to prepare for R Studio 
@@ -247,5 +247,200 @@ featureCounts -T 4 -p --countReadPairs \
 -g gene_id \
 -o gene_counts.txt \
 *.Aligned.sortedByCoord.out.bam
-```
 
+# Download to laptop by using laptop terminal 
+scp kmcnutt6@login1.isaac.utk.edu:/lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/mapping.stats/gene_counts.txt ~/gene_counts.txt
+```
+*** Switch to RStudio here and create new R script 
+```
+# Install DESeq2 
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+
+if (!requireNamespace("DESeq2", quietly = TRUE)) {
+    BiocManager::install("DESeq2")
+}
+
+library(DESeq2)
+
+# Import count table 
+counts <- read.delim(
+  "~/gene_counts.txt",
+  comment.char = "#",
+  row.names = 1,
+  check.names = FALSE
+)
+
+head(counts)
+
+# Extract only the nine sample count columns
+countData <- as.matrix(counts[, 6:14])
+
+# Convert counts to integers
+storage.mode(countData) <- "integer"
+
+# Clean up sample names
+colnames(countData) <- gsub(
+  ".Aligned.sortedByCoord.out.bam",
+  "",
+  colnames(countData),
+  fixed = TRUE
+)
+
+# Check the result
+dim(countData)
+colnames(countData)
+
+sampleInfo <- data.frame(
+  sample = colnames(countData),
+  tissue = c(
+    "Vestibular", "Vestibular", "Vestibular", "Vestibular",
+    "Cochlear", "Cochlear", "Cochlear", "Cochlear", "Cochlear"
+  ),
+  genotype = c(
+    "Het", "Het", "Hom", "Hom",
+    "Het", "Het", "Hom", "Hom", "Hom"
+  )
+)
+
+rownames(sampleInfo) <- sampleInfo$sample
+
+sampleInfo$tissue <- factor(sampleInfo$tissue)
+sampleInfo$genotype <- factor(
+  sampleInfo$genotype,
+  levels = c("Het", "Hom")
+)
+
+sampleInfo
+table(sampleInfo$tissue, sampleInfo$genotype)
+
+# Separate cochlear samples
+cochlear_samples <- sampleInfo$tissue == "Cochlear"
+
+cochlear_counts <- countData[, cochlear_samples]
+cochlear_info <- droplevels(sampleInfo[cochlear_samples, ])
+
+# Create DESeq2 dataset
+dds_cochlear <- DESeqDataSetFromMatrix(
+  countData = cochlear_counts,
+  colData = cochlear_info,
+  design = ~ genotype
+)
+
+# Remove genes with very low counts
+dds_cochlear <- dds_cochlear[rowSums(counts(dds_cochlear)) >= 10, ]
+
+# Run DESeq2
+dds_cochlear <- DESeq(dds_cochlear)
+
+# Compare Gfi1 deficient vs control
+res_cochlear <- results(
+  dds_cochlear,
+  contrast = c("genotype", "Hom", "Het")
+)
+
+# Sort by adjusted p-value
+res_cochlear <- res_cochlear[order(res_cochlear$padj), ]
+
+# Summarize results
+summary(res_cochlear)
+
+# Apply significance thresholds
+sig_cochlear <- as.data.frame(res_cochlear)
+
+sig_cochlear <- subset(
+  sig_cochlear,
+  !is.na(padj) &
+  padj < 0.05 &
+  abs(log2FoldChange) >= 1
+)
+
+# Count upregulated and downregulated genes
+cat("Total significant DEGs:", nrow(sig_cochlear), "\n")
+cat("Upregulated:", sum(sig_cochlear$log2FoldChange > 0), "\n")
+cat("Downregulated:", sum(sig_cochlear$log2FoldChange < 0), "\n")
+
+# Separate vestibular samples
+vestibular_samples <- sampleInfo$tissue == "Vestibular"
+
+vestibular_counts <- countData[, vestibular_samples]
+vestibular_info <- droplevels(sampleInfo[vestibular_samples, ])
+
+# Create DESeq2 dataset
+dds_vestibular <- DESeqDataSetFromMatrix(
+  countData = vestibular_counts,
+  colData = vestibular_info,
+  design = ~ genotype
+)
+
+# Remove low-count genes
+dds_vestibular <- dds_vestibular[
+  rowSums(counts(dds_vestibular)) >= 10,
+]
+
+# Run DESeq2
+dds_vestibular <- DESeq(dds_vestibular)
+
+# Compare deficient vs control
+res_vestibular <- results(
+  dds_vestibular,
+  contrast = c("genotype", "Hom", "Het")
+)
+
+# Sort results
+res_vestibular <- res_vestibular[
+  order(res_vestibular$padj),
+]
+
+# Summarize
+summary(res_vestibular)
+
+# Recalculate results using alpha = 0.05
+res_cochlear <- results(
+  dds_cochlear,
+  contrast = c("genotype", "Hom", "Het"),
+  alpha = 0.05
+)
+
+res_vestibular <- results(
+  dds_vestibular,
+  contrast = c("genotype", "Hom", "Het"),
+  alpha = 0.05
+)
+
+# Convert to data frames
+cochlear_df <- as.data.frame(res_cochlear)
+vestibular_df <- as.data.frame(res_vestibular)
+
+# Apply significance thresholds
+sig_cochlear <- subset(
+  cochlear_df,
+  !is.na(padj) & padj < 0.05 & abs(log2FoldChange) >= 1
+)
+
+sig_vestibular <- subset(
+  vestibular_df,
+  !is.na(padj) & padj < 0.05 & abs(log2FoldChange) >= 1
+)
+
+# Count significant genes
+cat("COCHLEAR\n")
+cat("Total:", nrow(sig_cochlear), "\n")
+cat("Upregulated:", sum(sig_cochlear$log2FoldChange > 0), "\n")
+cat("Downregulated:", sum(sig_cochlear$log2FoldChange < 0), "\n")
+
+cat("\nVESTIBULAR\n")
+cat("Total:", nrow(sig_vestibular), "\n")
+cat("Upregulated:", sum(sig_vestibular$log2FoldChange > 0), "\n")
+cat("Downregulated:", sum(sig_vestibular$log2FoldChange < 0), "\n")
+
+# Save complete results tables
+write.csv(cochlear_df, "Cochlear_DESeq2_all_genes.csv")
+write.csv(vestibular_df, "Vestibular_DESeq2_all_genes.csv")
+
+# Save significant gene tables
+write.csv(sig_cochlear, "Cochlear_significant_DEGs.csv")
+write.csv(sig_vestibular, "Vestibular_significant_DEGs.csv")
+```
+Step 5: Generate Plots 
