@@ -232,4 +232,10 @@ done
 echo "All mapping statistics completed!"
 
 # Run it 
+sbatch samtools_stats.slurm
+
+# Run multiqc 
+multiqc . -o multiqc_STAR
 ```
+# Step 4: DESeq2 analysis 
+
