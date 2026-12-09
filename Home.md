@@ -194,5 +194,42 @@ done
 sbatch run_star.slurm
 ```
 # Step 3: Mapping with samtools and multiqc report
+Path: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/mapping.stats
+```
+# Create samtools slurm script 
+nano samtools_stats.slurm
 
+#!/bin/bash
+#SBATCH --job-name=samtools_stats
+#SBATCH --account=ISAAC-UTK0505
+#SBATCH --partition=campus
+#SBATCH --qos=campus
+#SBATCH --time=02:00:00
+#SBATCH --mem=8G
+#SBATCH --cpus-per-task=4
+#SBATCH --output=samtools_stats_%j.out
+
+cd /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/mapping.stats
+
+module load samtools/1.16.1-gcc
+
+for bamfile in *.Aligned.sortedByCoord.out.bam
+do
+    SAMPLE=${bamfile%.Aligned.sortedByCoord.out.bam}
+
+    echo "Processing $SAMPLE"
+
+    samtools index "$bamfile"
+
+    samtools stats -@ 4 "$bamfile" > "${SAMPLE}.stats.txt"
+
+    samtools flagstat -@ 4 "$bamfile" > "${SAMPLE}.flagstat.txt"
+
+    samtools coverage "$bamfile" > "${SAMPLE}.coverage.txt"
+
+done
+
+echo "All mapping statistics completed!"
+
+# Run it 
 ```
