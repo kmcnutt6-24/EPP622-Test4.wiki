@@ -238,5 +238,14 @@ sbatch samtools_stats.slurm
 multiqc . -o multiqc_STAR
 ```
 # Step 4: DESeq2 analysis 
-Path: 
+Path: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/mapping.stats
+```
+# Run featurecounts to prepare for R Studio 
+featureCounts -T 4 -p --countReadPairs \
+-a GRCm38.gtf \
+-t exon \
+-g gene_id \
+-o gene_counts.txt \
+*.Aligned.sortedByCoord.out.bam
+```
 
