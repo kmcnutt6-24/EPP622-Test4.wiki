@@ -238,4 +238,5 @@ sbatch samtools_stats.slurm
 multiqc . -o multiqc_STAR
 ```
 # Step 4: DESeq2 analysis 
+Path: 
 
