@@ -111,10 +111,7 @@ cd mapping.stats
 # Download mouse reference genome 
 wget -c https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M25/GRCm38.primary_assembly.genome.fa.gz
 wget -c http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M25/gencode.vM25.primary_assembly.annotation.gtf.gz
-```
-# Step 3: Mapping with samtools and multiqc report
-Path: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/mapping.stats
-```
+
 # Build reference genome STAR index 
 nano build_star_index.slurm
 
@@ -195,5 +192,7 @@ done
 # Run it 
 
 sbatch run_star.slurm
+```
+# Step 3: Mapping with samtools and multiqc report
 
-
+```
