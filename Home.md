@@ -113,4 +113,87 @@ wget -c https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M25/GR
 wget -c http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M25/gencode.vM25.primary_assembly.annotation.gtf.gz
 ```
 # Step 3: Mapping with samtools and multiqc report
+Path: /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/mapping.stats
+```
+# Build reference genome STAR index 
+nano build_star_index.slurm
+
+#!/bin/bash
+#SBATCH --job-name=STAR_index
+#SBATCH --account=ISAAC-UTK0505
+#SBATCH --partition=campus
+#SBATCH --qos=campus
+#SBATCH --time=12:00:00
+#SBATCH --mem=48G
+#SBATCH --cpus-per-task=8
+#SBATCH --output=logs/star_index_%j.out
+
+cd /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/mapping.stats
+
+# Load STAR
+module load star/2.7.6a
+
+# Decompress reference files
+gunzip -c GRCm38.primary_assembly.genome.fa.gz > GRCm38.fa
+gunzip -c gencode.vM25.primary_assembly.annotation.gtf.gz > GRCm38.gtf
+
+# Build STAR genome index
+STAR \
+    --runMode genomeGenerate \
+    --runThreadN 8 \
+    --genomeDir star_index \
+    --genomeFastaFiles GRCm38.fa \
+    --sjdbGTFfile GRCm38.gtf \
+    --sjdbOverhang 150
+
+# Run it 
+sbatch build_star_index.slurm
+
+# Create STAR alignment script for files
+nano run_star.slurm
+
+#!/bin/bash
+#SBATCH --job-name=STAR_align
+#SBATCH --account=ISAAC-UTK0505
+#SBATCH --partition=campus
+#SBATCH --qos=campus
+#SBATCH --time=12:00:00
+#SBATCH --mem=48G
+#SBATCH --cpus-per-task=8
+#SBATCH --output=star_align_%j.out
+
+cd /lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/mapping.stats
+
+module load star/2.7.6a
+
+FASTQ=/lustre/isaac24/proj/UTK0505/kmcnutt6/mytest4/analyses/fastq
+
+for R1 in "$FASTQ"/*_1.fastq.gz
+do
+    sample=$(basename "$R1" _1.fastq.gz)
+    R2="$FASTQ/${sample}_2.fastq.gz"
+
+    # Skip the three samples with truncated R2 files
+    case "$sample" in
+        SRR11185729|SRR11185731|SRR9957288)
+            echo "Skipping $sample: truncated R2"
+            continue
+            ;;
+    esac
+
+    echo "Aligning $sample"
+
+    STAR \
+        --runThreadN 8 \
+        --genomeDir star_index \
+        --readFilesIn "$R1" "$R2" \
+        --readFilesCommand zcat \
+        --outFileNamePrefix "${sample}." \
+        --outSAMtype BAM SortedByCoordinate
+done
+
+# Run it 
+
+sbatch run_star.slurm
+
 
