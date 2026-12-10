@@ -668,5 +668,20 @@ ggplot(
 ```
 
 # Results 
+PCA Plots 
 <img width="455" height="339" alt="Screenshot 2026-12-09 at 6 09 24 PM" src="https://github.com/user-attachments/assets/dc330b2d-57c7-4279-9a48-cfd15d836fe7" />
+<img width="455" height="279" alt="Screenshot 2026-12-09 at 6 10 09 PM" src="https://github.com/user-attachments/assets/ee27570f-3f97-4b55-981e-bcfe84c0878b" />
 
+Volcano Plots 
+<img width="452" height="426" alt="Screenshot 2026-12-09 at 7 27 55 PM" src="https://github.com/user-attachments/assets/860234ee-ad08-40bf-b5d9-20e295c6e602" />
+<img width="454" height="426" alt="Screenshot 2026-12-09 at 7 28 14 PM" src="https://github.com/user-attachments/assets/e2faf040-6d6d-4c45-b62e-874bd01e35df" />
+
+MA Plots 
+<img width="443" height="394" alt="Screenshot 2026-12-09 at 7 32 39 PM" src="https://github.com/user-attachments/assets/7a983a90-094a-4cce-bfb7-4b8141be13fb" />
+<img width="445" height="393" alt="Screenshot 2026-12-09 at 7 32 56 PM" src="https://github.com/user-attachments/assets/bcc71122-dc2c-47db-8667-26b6935cd3d0" />
+
+Go Analysis Plots 
+<img width="459" height="428" alt="Screenshot 2026-12-09 at 7 56 00 PM" src="https://github.com/user-attachments/assets/aeca32cf-084e-4125-b014-9811c2e32a31" />
+<img width="583" height="426" alt="Screenshot 2026-12-09 at 7 57 16 PM" src="https://github.com/user-attachments/assets/91e95b43-fdf5-4199-a190-cb4144fc66a4" />
+
+# Reflection
