@@ -443,4 +443,229 @@ write.csv(vestibular_df, "Vestibular_DESeq2_all_genes.csv")
 write.csv(sig_cochlear, "Cochlear_significant_DEGs.csv")
 write.csv(sig_vestibular, "Vestibular_significant_DEGs.csv")
 ```
-Step 5: Generate Plots 
+# Step 5: Generate plots 
+```
+# Generate PCA Plots 
+# Transform cochlear counts
+vsd_cochlear <- vst(dds_cochlear, blind = FALSE)
+
+# Cochlear PCA
+p1 <- plotPCA(
+  vsd_cochlear,
+  intgroup = "genotype"
+)
+
+p1 + ggplot2::ggtitle("Cochlear Gene Expression PCA")
+
+# Transform vestibular counts
+vsd_vestibular <- vst(dds_vestibular, blind = FALSE)
+
+# Vestibular PCA
+p2 <- plotPCA(
+  vsd_vestibular,
+  intgroup = "genotype"
+)
+
+p2 + ggplot2::ggtitle("Vestibular Gene Expression PCA")
+
+# Generate Volcano Plots 
+library(ggplot2)
+
+make_volcano <- function(df, title) {
+  
+  df$Significance <- "Not significant"
+  
+  df$Significance[
+    !is.na(df$padj) &
+      df$padj < 0.05 &
+      df$log2FoldChange >= 1
+  ] <- "Upregulated"
+  
+  df$Significance[
+    !is.na(df$padj) &
+      df$padj < 0.05 &
+      df$log2FoldChange <= -1
+  ] <- "Downregulated"
+  
+  df$negLogP <- -log10(pmax(df$padj, 1e-300))
+  
+  ggplot(df, aes(x = log2FoldChange, y = negLogP,
+                 color = Significance)) +
+    geom_point(alpha = 0.6, size = 1) +
+    scale_color_manual(values = c(
+      "Upregulated" = "firebrick",
+      "Downregulated" = "royalblue",
+      "Not significant" = "grey70"
+    )) +
+    geom_vline(xintercept = c(-1, 1), linetype = "dashed") +
+    geom_hline(yintercept = -log10(0.05), linetype = "dashed") +
+    labs(
+      title = title,
+      x = "Log2 Fold Change (Hom vs Het)",
+      y = "-Log10 Adjusted P-value",
+      color = "Gene status"
+    ) +
+    theme_classic()
+}
+
+volcano_cochlear <- make_volcano(
+  cochlear_df,
+  "Cochlear: Gfi1 Deficiency"
+)
+
+volcano_vestibular <- make_volcano(
+  vestibular_df,
+  "Vestibular: Gfi1 Deficiency"
+)
+
+volcano_cochlear
+volcano_vestibular
+
+# Make MA plots 
+plotMA(
+  res_cochlear,
+  main = "Cochlear: Gfi1 Deficiency",
+  ylim = c(-5, 5)
+)
+
+plotMA(
+  res_vestibular,
+  main = "Vestibular: Gfi1 Deficiency",
+  ylim = c(-5, 5)
+)
+
+# Generate GO analysis of metabolic genes 
+# Significant genes
+sig_cochlear <- cochlear_df[
+  !is.na(cochlear_df$padj) &
+    cochlear_df$padj < 0.05,
+]
+
+# Remove Ensembl version numbers
+genes_cochlear <- sub("\\..*$", "", rownames(sig_cochlear))
+
+# Convert Ensembl IDs to Entrez IDs
+cochlear_entrez <- bitr(
+  genes_cochlear,
+  fromType = "ENSEMBL",
+  toType = "ENTREZID",
+  OrgDb = org.Mm.eg.db
+)
+
+# GO enrichment analysis
+ego_cochlear <- enrichGO(
+  gene = cochlear_entrez$ENTREZID,
+  OrgDb = org.Mm.eg.db,
+  keyType = "ENTREZID",
+  ont = "BP",
+  pAdjustMethod = "BH",
+  qvalueCutoff = 0.05
+)
+
+# Keep only metabolism-related GO terms
+metabolism_cochlear <- ego_cochlear@result[
+  grepl(
+    "metabol",
+    ego_cochlear@result$Description,
+    ignore.case = TRUE
+  ),
+]
+
+# View results
+head(metabolism_cochlear)
+
+# Number of metabolism terms detected
+nrow(metabolism_cochlear)
+
+# Same for vestibular 
+sig_vestibular <- vestibular_df[
+  !is.na(vestibular_df$padj) &
+    vestibular_df$padj < 0.05,
+]
+
+genes_vestibular <- sub("\\..*$", "", rownames(sig_vestibular))
+
+vestibular_entrez <- bitr(
+  genes_vestibular,
+  fromType = "ENSEMBL",
+  toType = "ENTREZID",
+  OrgDb = org.Mm.eg.db
+)
+
+ego_vestibular <- enrichGO(
+  gene = vestibular_entrez$ENTREZID,
+  OrgDb = org.Mm.eg.db,
+  keyType = "ENTREZID",
+  ont = "BP",
+  pAdjustMethod = "BH",
+  qvalueCutoff = 0.05
+)
+
+metabolism_vestibular <- ego_vestibular@result[
+  grepl(
+    "metabol",
+    ego_vestibular@result$Description,
+    ignore.case = TRUE
+  ),
+]
+
+head(metabolism_vestibular)
+
+nrow(metabolism_vestibular)
+
+# Compare cochlear and vestibular 
+head(
+  metabolism_cochlear[order(metabolism_cochlear$p.adjust), ],
+  10
+)
+
+head(
+  metabolism_vestibular[order(metabolism_vestibular$p.adjust), ],
+  10
+)
+
+# Cochlear plot 
+library(ggplot2)
+
+top_metabolism_cochlear <- metabolism_cochlear[
+  order(metabolism_cochlear$p.adjust),
+][1:min(10, nrow(metabolism_cochlear)), ]
+
+ggplot(
+  top_metabolism_cochlear,
+  aes(
+    x = -log10(p.adjust),
+    y = reorder(Description, p.adjust)
+  )
+) +
+  geom_col(fill = "firebrick") +
+  theme_classic() +
+  labs(
+    title = "Cochlear Metabolic GO Enrichment",
+    x = "-log10 Adjusted P-value",
+    y = "GO Biological Process"
+  )
+
+# Vestibular plot 
+top_metabolism_vestibular <- metabolism_vestibular[
+  order(metabolism_vestibular$p.adjust),
+][1:min(10, nrow(metabolism_vestibular)), ]
+
+ggplot(
+  top_metabolism_vestibular,
+  aes(
+    x = -log10(p.adjust),
+    y = reorder(Description, p.adjust)
+  )
+) +
+  geom_col(fill = "royalblue") +
+  theme_classic() +
+  labs(
+    title = "Vestibular Metabolic GO Enrichment",
+    x = "-log10 Adjusted P-value",
+    y = "GO Biological Process"
+  )
+```
+
+# Results 
+
